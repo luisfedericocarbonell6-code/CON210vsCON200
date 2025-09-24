@@ -36,14 +36,14 @@ func main() {
 	}
 
 	// Comparar
-	encontrados, noEncontradosCON210, noEncontradosCON200, err := helpers.CompareCON200vsCON210Concurrent(context.Background(), detallesCON210, detallesCON200)
+	encontrados, matchesCON200, noEncontradosCON210, noEncontradosCON200, err := helpers.CompareCON200vsCON210Concurrent(context.Background(), detallesCON210, detallesCON200)
 	if err != nil {
 		fmt.Println("Error en la comparación concurrente:", err)
 		return
 	}
 
 	// Exportar a Excel
-	err = output.ExportarComparacionExcel(encontrados, noEncontradosCON210, noEncontradosCON200, "resultado_comparacion.xlsx")
+	err = output.ExportarComparacionExcel(encontrados, matchesCON200, noEncontradosCON210, noEncontradosCON200, "resultado_comparacion.xlsx")
 	if err != nil {
 		fmt.Println("Error exportando a Excel:", err)
 		return

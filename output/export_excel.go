@@ -8,8 +8,11 @@ import (
 )
 
 // Exporta los resultados de la comparación a un archivo Excel con 3 hojas
+// Para mostrar Estado200 (CodRespuesta de CON200) en la hoja de Encontrados,
+// se debe pasar el slice de matches de CON200 en el mismo orden que encontrados.
 func ExportarComparacionExcel(
 	encontrados []request.DetalleCON,
+	matchesCON200 []request.DetallesCON200,
 	noEncontradosCON210 []request.DetalleCON,
 	noEncontradosCON200 []request.DetallesCON200,
 	outputPath string,
@@ -22,8 +25,12 @@ func ExportarComparacionExcel(
 		f.SetActiveSheet(idx)
 	}
 	f.SetSheetRow("Encontrados", "A1", &[]interface{}{
-		"Fecha", "Hora", "Referencia", "BancoDestino", "TelfDestino", "BancoOrigen", "TelfOrigen", "Monto", "Estado", "Tipo"})
+		"Fecha", "Hora", "Referencia", "BancoDestino", "TelfDestino", "BancoOrigen", "TelfOrigen", "Monto", "Estado210", "Tipo", "Estado200"})
 	for i, d := range encontrados {
+		var codRespuesta200 string
+		if i < len(matchesCON200) {
+			codRespuesta200 = matchesCON200[i].CodRespuesta
+		}
 		mtosolFormatted := 0.0
 		if len(d.Mtosol) > 0 {
 			// Quitar ceros a la izquierda y convertir a float
@@ -73,6 +80,7 @@ func ExportarComparacionExcel(
 			mtosolFormatted,
 			estado,
 			d.Canal,
+			codRespuesta200,
 		})
 	}
 

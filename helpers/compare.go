@@ -24,13 +24,16 @@ func CompareCON200vsCON210Concurrent(
 	ctx context.Context,
 	detallesCON210 []request.DetalleCON,
 	detallesCON200 []request.DetallesCON200,
-) ([]request.DetalleCON, []request.DetalleCON, []request.DetallesCON200, error) {
+) ([]request.DetalleCON, []request.DetallesCON200, []request.DetalleCON, []request.DetallesCON200, error) {
 	var (
 		muUsados     sync.Mutex
 		usadosCON200 = make(map[int]bool)
 	)
 
-	encontradosCh := make(chan *request.DetalleCON, len(detallesCON210))
+	encontradosCh := make(chan struct {
+		d210 request.DetalleCON
+		d200 request.DetallesCON200
+	}, len(detallesCON210))
 	noEncontradosCh := make(chan *request.DetalleCON, len(detallesCON210))
 
 	parseMonto := func(montoStr string) float64 {
@@ -53,9 +56,10 @@ func CompareCON200vsCON210Concurrent(
 		idx210, d210 := idx210, d210
 		g.Go(func() error {
 			ref210 := strings.TrimLeft(strings.TrimSpace(d210.RefSw7B), "0")
-			monto210 := parseMonto(d210.Mtodisp1)
+			monto210 := parseMonto(d210.Mtosol)
 			fmt.Printf("[CON210] idx210=%d Ref=%s Monto=%.2f\n", idx210, ref210, monto210)
 			found := false
+			var matchD200 request.DetallesCON200
 			for idx200, d200 := range detallesCON200 {
 				muUsados.Lock()
 				used := usadosCON200[idx200]
@@ -78,7 +82,11 @@ func CompareCON200vsCON210Concurrent(
 						muUsados.Lock()
 						usadosCON200[idx200] = true
 						muUsados.Unlock()
-						encontradosCh <- &d210
+						matchD200 = d200
+						encontradosCh <- struct {
+							d210 request.DetalleCON
+							d200 request.DetallesCON200
+						}{d210: d210, d200: matchD200}
 						found = true
 						break
 					}
@@ -99,9 +107,11 @@ func CompareCON200vsCON210Concurrent(
 	close(noEncontradosCh)
 
 	var encontrados []request.DetalleCON
+	var matchesCON200 []request.DetallesCON200
 	var noEncontradosCON210 []request.DetalleCON
-	for d := range encontradosCh {
-		encontrados = append(encontrados, *d)
+	for pair := range encontradosCh {
+		encontrados = append(encontrados, pair.d210)
+		matchesCON200 = append(matchesCON200, pair.d200)
 	}
 	for d := range noEncontradosCh {
 		noEncontradosCON210 = append(noEncontradosCON210, *d)
@@ -118,5 +128,5 @@ func CompareCON200vsCON210Concurrent(
 		}
 	}
 
-	return encontrados, noEncontradosCON210, noEncontradosCON200, nil
+	return encontrados, matchesCON200, noEncontradosCON210, noEncontradosCON200, nil
 }
